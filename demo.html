@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>red-vision-distill-app-hifi-no-float</title>
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --text-xs: clamp(0.75rem, 0.72rem + 0.22vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.84rem + 0.22vw, 1rem);
+      --text-base: clamp(1rem, 0.96rem + 0.26vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.55vw, 1.375rem);
+      --text-xl: clamp(1.45rem, 1.25rem + 1vw, 2rem);
+      --color-text: #171415;
+      --color-text-muted: #7c7477;
+      --color-primary: #ff2442;
+      --shadow-xs: 0 6px 18px rgba(31, 21, 25, 0.05);
+      --shadow-sm: 0 12px 28px rgba(31, 21, 25, 0.08);
+      --shadow-md: 0 22px 56px rgba(31, 21, 25, 0.14);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --safe-bottom: calc(env(safe-area-inset-bottom) + 24px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%; color: var(--color-text);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255,126,150,0.2), transparent 34%),
+        radial-gradient(circle at top right, rgba(255,182,130,0.16), transparent 28%),
+        linear-gradient(180deg, #fff8f9 0%, #f7f4f6 30%, #f1eff1 100%);
+    }
+    body { display: flex; justify-content: center; padding: 20px; overflow: hidden; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .phone-shell {
+      width: min(100%, 400px); min-height: calc(100dvh - 40px); position: relative; overflow: hidden;
+      border-radius: 36px; background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.82);
+      backdrop-filter: blur(22px) saturate(1.1); box-shadow: 0 40px 90px rgba(35,20,27,0.18), inset 0 1px 0 rgba(255,255,255,0.78);
+    }
+    .phone-shell::before, .phone-shell::after { content:""; position:absolute; border-radius:999px; filter:blur(12px); pointer-events:none; z-index:0; }
+    .phone-shell::before { width:180px; height:180px; right:-40px; top:72px; background:radial-gradient(circle, rgba(255,53,97,0.14), rgba(255,53,97,0)); }
+    .phone-shell::after { width:150px; height:150px; left:-40px; bottom:160px; background:radial-gradient(circle, rgba(255,172,93,0.14), rgba(255,172,93,0)); }
+    .app { position: relative; z-index: 2; min-height: calc(100dvh - 40px); display: flex; flex-direction: column; }
+    .topbar { padding: 12px 18px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .brand { display:flex; gap:10px; align-items:center; }
+    .logo {
+      width:36px; height:36px; border-radius:13px; display:grid; place-items:center; color:#fff;
+      background:linear-gradient(180deg, #ff5168 0%, #ff2442 100%); box-shadow:0 14px 30px rgba(255,36,66,0.25); font-size:12px; font-weight:900;
+    }
+    .brand h1 { margin:0; font-size:21px; line-height:1.03; letter-spacing:-0.05em; font-weight:900; }
+    .brand p { margin:2px 0 0; font-size:12px; color:var(--color-text-muted); }
+    .top-actions { display:flex; gap:10px; }
+    .icon-btn {
+      width:44px; height:44px; border:none; border-radius:16px; display:grid; place-items:center; background:rgba(255,255,255,0.92);
+      box-shadow:var(--shadow-xs); color:var(--color-text); transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .icon-btn:active { transform:scale(0.96); }
+    .feed-frame { flex:1; position:relative; overflow:hidden; }
+    .view {
+      position:absolute; inset:0; overflow-y:auto; padding:0 18px calc(var(--safe-bottom) + 78px); opacity:0; pointer-events:none;
+      transform:translateY(18px) scale(0.985); filter:blur(4px); transition: opacity 320ms var(--ease), transform 320ms var(--ease), filter 320ms var(--ease);
+      scrollbar-width:none;
+    }
+    .view::-webkit-scrollbar { display:none; }
+    .view.active { opacity:1; pointer-events:auto; transform:translateY(0) scale(1); filter:blur(0); }
+    .hero-card, .vision-form, .vision-output, .folder-card, .quote-card, .timeline-card, .viz-card, .profile-card, .note-card {
+      background: rgba(255,255,255,0.92); border:1px solid rgba(31,20,24,0.06); box-shadow:var(--shadow-sm); backdrop-filter:blur(12px);
+    }
+    .hero-card {
+      position:relative; overflow:hidden; border-radius:28px; padding:18px; margin-bottom:16px;
+      background: radial-gradient(circle at top right, rgba(255,255,255,0.8), rgba(255,255,255,0) 30%), linear-gradient(135deg, #fff 0%, #fff6f8 55%, #ffe9ee 100%);
+    }
+    .hero-card::before { content:""; position:absolute; inset:0; background: radial-gradient(circle at 88% 12%, rgba(255,36,66,0.16), rgba(255,36,66,0) 24%), radial-gradient(circle at 10% 100%, rgba(255,181,112,0.12), rgba(255,181,112,0) 24%); }
+    .hero-card > * { position:relative; z-index:1; }
+    .hero-card h2 { margin:0 0 8px; font-size:30px; line-height:0.98; letter-spacing:-0.07em; }
+    .hero-card p { margin:0; max-width:24ch; color:var(--color-text-muted); font-size:14px; line-height:1.5; }
+    .stats-row { margin-top:16px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .stat-pill { padding:12px 10px; border-radius:18px; background:rgba(255,255,255,0.74); border:1px solid rgba(31,20,24,0.05); min-height:72px; display:flex; flex-direction:column; justify-content:center; }
+    .stat-pill strong { display:block; font-size:17px; margin-bottom:4px; line-height:1.05; }
+    .stat-pill span { color:var(--color-text-muted); font-size:12px; line-height:1.2; }
+    .stat-pill.compact strong { font-size:15px; letter-spacing:-0.04em; }
+    .stat-pill.compact span { font-size:11px; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:12px; margin:8px 0 12px; }
+    .section-head h3 { margin:0; font-size:20px; letter-spacing:-0.04em; }
+    .section-head span { color:var(--color-text-muted); font-size:12px; text-align:right; }
+    .vision-form, .vision-output, .folder-card, .quote-card, .timeline-card, .viz-card, .profile-card { border-radius:26px; padding:16px; margin-bottom:14px; }
+    .vision-form label { display:block; margin-bottom:8px; font-size:13px; font-weight:900; }
+    .vision-form textarea {
+      width:100%; min-height:112px; border:1px solid rgba(31,20,24,0.08); border-radius:18px; resize:none; padding:14px;
+      font-size:14px; line-height:1.55; color:var(--color-text); background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(250,250,250,0.96)); outline:none;
+    }
+    .primary-btn, .solid-btn, .ghost-btn, .period-btn { border:none; transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background 180ms var(--ease), color 180ms var(--ease); }
+    .vision-format-switch { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .format-btn { min-height:40px; border:none; border-radius:14px; background:#f4f1f2; color:var(--color-text-muted); font-size:13px; font-weight:900; transition: transform 180ms var(--ease), background 180ms var(--ease), color 180ms var(--ease); }
+    .format-btn.active { background:rgba(255,36,66,0.1); color:#d81637; }
+    .vision-canvas { display:none; }
+    .vision-canvas.active { display:block; }
+    .vision-canvas-board { border-radius:24px; padding:12px; background:linear-gradient(180deg, #fff9fa, #f6f0f1); border:1px solid rgba(31,20,24,0.05); }
+    .board-grid { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:84px; gap:8px; }
+    .board-photo, .board-note, .board-center { border-radius:18px; overflow:hidden; position:relative; }
+    .board-photo { padding:10px; display:flex; align-items:end; box-shadow:var(--shadow-xs); }
+    .board-photo::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.16)); }
+    .board-photo span { position:relative; z-index:1; color:white; font-size:11px; line-height:1.35; font-weight:700; max-width:8ch; text-shadow:0 1px 4px rgba(0,0,0,0.16); }
+    .board-note { padding:12px; display:flex; align-items:center; justify-content:center; text-align:center; font-family: Georgia, serif; font-size:12px; line-height:1.4; color:#4a3a39; box-shadow:var(--shadow-xs); }
+    .board-center { padding:12px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; background:linear-gradient(180deg, #f5d7dc, #f1e4ea); box-shadow:var(--shadow-xs); }
+    .board-center strong { font-size:34px; line-height:1; color:white; letter-spacing:-0.06em; }
+    .board-center p { margin:4px 0 0; color:white; font-size:14px; font-style:italic; }
+    .tone-sky { background:linear-gradient(180deg, #9bb8d6, #f5c9a9); }
+    .tone-motion { background:linear-gradient(180deg, #7f8e72, #b9a49c); }
+    .tone-books { background:linear-gradient(180deg, #dad1c8, #aea090); }
+    .tone-drive { background:linear-gradient(180deg, #b0a59f, #7e645d); }
+    .tone-home { background:linear-gradient(180deg, #cab9ab, #9a846f); }
+    .tone-soft { background:linear-gradient(180deg, #e8e0d9, #cdbfb4); }
+    .tone-focus { background:linear-gradient(180deg, #d3ccc6, #948778); }
+    .tone-fitness { background:linear-gradient(180deg, #d8d9e4, #c8a9a7); }
+    .tone-food { background:linear-gradient(180deg, #c5d0a5, #e2c26d); }
+    .tone-music { background:linear-gradient(180deg, #cbb9a4, #8f7868); }
+    .note-white { background:#f7f3ee; }
+    .note-taupe { background:#9f8979; color:white; }
+    .note-plain { background:#f6f0f1; }
+    .board-grid > :nth-child(1) { grid-column:span 1; grid-row:span 2; }
+    .board-grid > :nth-child(2) { grid-column:span 1; grid-row:span 2; }
+    .board-grid > :nth-child(3) { grid-column:span 1; grid-row:span 1; }
+    .board-grid > :nth-child(4) { grid-column:span 1; grid-row:span 2; }
+    .board-grid > :nth-child(5) { grid-column:2 / span 1; grid-row:2 / span 1; }
+    .board-grid > :nth-child(6) { grid-column:1 / span 2; grid-row:3 / span 2; }
+    .board-grid > :nth-child(7) { grid-column:3 / span 2; grid-row:3 / span 2; }
+    .board-grid > :nth-child(8) { grid-column:4 / span 1; grid-row:2 / span 1; }
+    .board-grid > :nth-child(9) { grid-column:2 / span 2; grid-row:5 / span 2; }
+    .board-grid > :nth-child(10) { grid-column:1 / span 1; grid-row:5 / span 1; }
+    .board-grid > :nth-child(11) { grid-column:1 / span 1; grid-row:6 / span 2; }
+    .board-grid > :nth-child(12) { grid-column:2 / span 1; grid-row:7 / span 2; }
+    .board-grid > :nth-child(13) { grid-column:3 / span 2; grid-row:7 / span 2; }
+    .board-grid > :nth-child(14) { grid-column:1 / span 2; grid-row:8 / span 2; }
+    .board-grid > :nth-child(15) { grid-column:3 / span 2; grid-row:9 / span 1; }
+    .text-card-stack { display:grid; gap:10px; }
+    .text-card { border-radius:22px; box-shadow:var(--shadow-xs); }
+    .text-card-main { padding:18px; background:linear-gradient(180deg, #fffaf9, #f7efef); }
+    .text-card-main small { display:block; margin-bottom:10px; color:var(--color-text-muted); font-size:12px; font-weight:900; }
+    .text-card-main strong { display:block; font-size:26px; line-height:1.08; letter-spacing:-0.06em; margin-bottom:10px; }
+    .text-card-main p { margin:0; color:#5c4c50; font-size:14px; line-height:1.65; }
+    .text-card-sub { padding:14px; background:white; display:flex; flex-wrap:wrap; gap:8px; }
+    .text-card-sub span { padding:8px 12px; border-radius:999px; background:#f5f1f1; color:#6d5c60; font-size:12px; }
+    .mixed-card { border-radius:24px; overflow:hidden; background:linear-gradient(180deg, #fffaf9, #f4edef); box-shadow:var(--shadow-xs); }
+    .mixed-hero { padding:18px; }
+    .mixed-badge { display:inline-flex; padding:7px 10px; border-radius:999px; background:rgba(255,36,66,0.09); color:#d81637; font-size:12px; font-weight:900; margin-bottom:10px; }
+    .mixed-hero strong { display:block; font-size:26px; line-height:1.08; letter-spacing:-0.06em; margin-bottom:10px; }
+    .mixed-hero p { margin:0; font-size:14px; line-height:1.65; color:#5c4c50; }
+    .mixed-mini-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 18px 18px; }
+    .mixed-mini { aspect-ratio:1 / 1.12; border-radius:18px; box-shadow:var(--shadow-xs); }
+    .primary-btn, .solid-btn { min-height:48px; border-radius:16px; background:linear-gradient(180deg, #ff4460, #ff2442); color:#fff; font-size:15px; font-weight:900; box-shadow:0 16px 26px rgba(255,36,66,0.22); }
+    .primary-btn { width:100%; margin-top:12px; }
+    .ghost-btn { min-height:46px; border-radius:16px; background:rgba(255,36,66,0.08); color:#d81637; font-size:14px; font-weight:900; }
+    .vision-output { display:none; }
+    .vision-output.show { display:block; }
+    .vision-grid, .masonry, .kpi-grid { display:grid; gap:12px; }
+    .vision-grid, .masonry { grid-template-columns:1fr 1fr; }
+    .kpi-grid { grid-template-columns:repeat(2,1fr); }
+    .vision-panel { min-height:186px; border-radius:22px; padding:14px; color:white; display:flex; flex-direction:column; justify-content:flex-end; position:relative; overflow:hidden; }
+    .vision-panel::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at top right, rgba(255,255,255,0.36), rgba(255,255,255,0) 36%), linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.12)); }
+    .vision-panel > * { position:relative; z-index:1; }
+    .vision-self { background:linear-gradient(180deg, #ffa0b1, #ff5c79); }
+    .vision-life { background:linear-gradient(180deg, #ffc58e, #ff8248); }
+    .vision-panel small { font-size:11px; }
+    .vision-panel strong { display:block; margin:8px 0 6px; font-size:18px; line-height:1.12; letter-spacing:-0.04em; }
+    .vision-panel p { margin:0; font-size:12px; line-height:1.45; }
+    .vision-text { background:linear-gradient(180deg, #fff7f9, #fff2f5); border-radius:18px; padding:14px; font-size:14px; line-height:1.65; color:#48353b; border:1px solid rgba(255,36,66,0.08); margin-top:12px; }
+    .note-card { border-radius:24px; overflow:hidden; }
+    .note-cover { aspect-ratio:1 / 1.18; padding:14px; display:flex; align-items:end; position:relative; overflow:hidden; color:white; font-weight:900; }
+    .note-cover::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.14)); }
+    .note-cover span { position:relative; z-index:1; font-size:18px; line-height:1.08; letter-spacing:-0.05em; max-width:8ch; }
+    .cover-a { background:linear-gradient(180deg, #f8abb9, #d95f77); }
+    .cover-b { background:linear-gradient(180deg, #ffd18f, #ff9150); }
+    .cover-c { background:linear-gradient(180deg, #9ac6ff, #5e7df7); }
+    .cover-d { background:linear-gradient(180deg, #8fdfca, #16998e); }
+    .note-body { padding:12px 12px 14px; }
+    .note-body h4, .folder-info h4, .quote-card strong, .timeline-card h4, .viz-card h4, .profile-card h4 { margin:0 0 6px; font-size:18px; letter-spacing:-0.04em; display:block; }
+    .note-body p, .small-text, .quote-meta, .folder-info p, .action-item p, .profile-card p { margin:0; color:var(--color-text-muted); font-size:12px; line-height:1.5; }
+    .mini-hint { display:inline-flex; align-items:center; gap:6px; padding:8px 11px; border-radius:999px; margin-bottom:12px; background:rgba(255,36,66,0.08); color:#d81637; font-size:12px; font-weight:900; }
+    .folder-list, .bar-group, .action-list { display:grid; gap:14px; }
+    .distill-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .folder-card-interactive { position:relative; overflow:hidden; cursor:pointer; transition: transform 220ms var(--ease), box-shadow 220ms var(--ease); }
+    .folder-card-interactive:hover { transform:translateY(-2px); }
+    .note-entry { width:100%; margin:2px 0 12px; border:none; border-radius:18px; padding:12px 14px; background:linear-gradient(180deg, #fffdfd, #faf7f8); border:1px solid rgba(31,20,24,0.05); box-shadow:var(--shadow-xs); text-align:left; }
+    .note-entry-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+    .note-entry-top strong { font-size:14px; letter-spacing:-0.02em; color:var(--color-text); }
+    .note-entry-top span { font-size:12px; color:var(--color-text-muted); }
+    .note-entry-preview { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .note-entry-preview span { font-size:12px; line-height:1.55; color:var(--color-text-muted); }
+    .note-entry-preview i { font-style:normal; color:#d81637; font-size:12px; font-weight:900; }
+    .folder-card-hint { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; }
+    .folder-card-hint span { font-size:12px; color:var(--color-text-muted); }
+    .page-turn { width:54px; height:54px; border:none; background:transparent; position:relative; flex-shrink:0; }
+    .page-turn-fold { position:absolute; right:0; bottom:0; width:44px; height:44px; border-radius:16px 0 24px 0; background:linear-gradient(135deg, #fff7f8 0%, #ffd9e1 48%, #ff9fb0 100%); box-shadow: inset 1px 1px 0 rgba(255,255,255,0.7), -10px -10px 22px rgba(255,36,66,0.08); transform-origin:bottom right; transition: transform 320ms var(--ease), box-shadow 320ms var(--ease); }
+    .page-turn-fold::before { content:""; position:absolute; inset:0; clip-path:polygon(100% 0, 0 100%, 100% 100%); background:linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,255,255,0.06)); }
+    .page-turn-arrow { position:absolute; right:11px; bottom:9px; font-size:16px; font-weight:900; color:#d81637; z-index:1; transition: transform 320ms var(--ease); }
+    .folder-card-interactive:hover .page-turn-fold, .folder-card-interactive:active .page-turn-fold { transform: perspective(160px) rotateX(10deg) rotateY(-18deg); box-shadow: inset 1px 1px 0 rgba(255,255,255,0.88), -14px -12px 26px rgba(255,36,66,0.14); }
+    .folder-card-interactive:hover .page-turn-arrow, .folder-card-interactive:active .page-turn-arrow { transform: translate(2px, -2px); }
+    .check-item { display:grid; grid-template-columns:auto 1fr; gap:12px; align-items:flex-start; padding:14px; border-radius:18px; background:linear-gradient(180deg, #fffdfd, #faf7f8); border:1px solid rgba(31,20,24,0.05); }
+    .check-toggle { width:22px; height:22px; margin-top:2px; border-radius:50%; border:2px solid rgba(255,36,66,0.28); appearance:none; -webkit-appearance:none; background:white; position:relative; }
+    .check-toggle:checked { background:linear-gradient(180deg, #ff4c66, #ff2442); border-color:#ff2442; }
+    .check-toggle:checked::after { content:""; position:absolute; width:6px; height:11px; border:2px solid white; border-top:none; border-left:none; transform:rotate(45deg); left:7px; top:2px; }
+    .check-content { display:grid; gap:8px; }
+    .check-title { font-size:14px; font-weight:800; color:var(--color-text); border:none; background:transparent; padding:0; outline:none; }
+    .check-desc { font-size:12px; color:var(--color-text-muted); border:none; background:transparent; padding:0; line-height:1.55; outline:none; resize:none; min-height:36px; }
+    .check-item.done .check-title, .check-item.done .check-desc { text-decoration:line-through; color:#9c8f93; }
+    .check-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .check-badge { display:inline-flex; padding:6px 9px; border-radius:999px; background:rgba(255,36,66,0.08); color:#d81637; font-size:11px; font-weight:900; }
+    .check-edit { font-size:11px; color:var(--color-text-muted); }
+    .composer-wrap { padding-top:2px; }
+    .composer-card { border-radius:20px; background:linear-gradient(180deg, #fffaf9, #f8f2f3); border:1px dashed rgba(255,36,66,0.18); overflow:hidden; }
+    .composer-trigger { width:100%; min-height:58px; border:none; background:transparent; display:flex; align-items:center; justify-content:center; gap:10px; color:#d81637; font-size:14px; font-weight:900; }
+    .composer-plus { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:rgba(255,36,66,0.1); font-size:20px; line-height:1; }
+    .composer-panel { max-height:0; opacity:0; overflow:hidden; transform:translateY(-6px); transition:max-height 260ms var(--ease), opacity 220ms var(--ease), transform 220ms var(--ease), padding 220ms var(--ease); padding:0 14px; }
+    .composer-card.open .composer-panel { max-height:220px; opacity:1; transform:translateY(0); padding:0 14px 14px; }
+    .composer-card.open .composer-trigger { justify-content:flex-start; padding:14px 14px 10px; min-height:auto; }
+    .composer-title, .composer-desc { width:100%; border:none; outline:none; border-radius:14px; background:white; box-shadow:var(--shadow-xs); color:var(--color-text); }
+    .composer-title { min-height:44px; padding:0 12px; font-size:14px; font-weight:800; margin-bottom:8px; }
+    .composer-desc { min-height:82px; padding:12px; resize:none; font-size:13px; line-height:1.55; }
+    .composer-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+    .composer-cancel, .composer-save { min-height:38px; padding:0 14px; border:none; border-radius:12px; font-size:13px; font-weight:900; }
+    .composer-cancel { background:#f2eeef; color:var(--color-text-muted); }
+    .composer-save { background:linear-gradient(180deg, #ff4460, #ff2442); color:white; box-shadow:0 12px 20px rgba(255,36,66,0.18); }
+    .folder-top { display:flex; gap:14px; align-items:center; margin-bottom:14px; }
+    .folder-cover { width:72px; height:72px; border-radius:22px; display:grid; place-items:center; color:white; font-size:28px; box-shadow:0 16px 28px rgba(0,0,0,0.08); }
+    .folder-growth { background:linear-gradient(135deg, #ff8193, #ff4867); }
+    .folder-sport { background:linear-gradient(135deg, #58d6bd, #15978e); }
+    .folder-food { background:linear-gradient(135deg, #ffb85f, #ff7d4b); }
+    .folder-goodies { background:linear-gradient(135deg, #95a7ff, #6167ff); }
+    .folder-tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .tag { padding:7px 11px; border-radius:999px; background:#f6f4f5; border:1px solid rgba(31,20,24,0.05); font-size:12px; color:var(--color-text-muted); }
+    .folder-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .quote-text { margin-bottom:10px; font-size:19px; line-height:1.5; letter-spacing:-0.03em; }
+    .timeline-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+    .period-btn { min-height:40px; border-radius:14px; background:#f4f2f3; color:var(--color-text-muted); font-size:13px; font-weight:900; }
+    .period-btn.active { background:rgba(255,36,66,0.1); color:#d81637; }
+    .action-item { display:flex; gap:10px; align-items:flex-start; padding:12px 12px 12px 14px; border-radius:18px; background:linear-gradient(180deg, #fffdfd, #faf7f8); border:1px solid rgba(31,20,24,0.05); }
+    .action-dot { width:10px; height:10px; border-radius:50%; margin-top:7px; background:linear-gradient(180deg, #ff6179, #ff2442); box-shadow:0 0 0 6px rgba(255,36,66,0.08); flex-shrink:0; }
+    .action-item strong { display:block; font-size:14px; margin-bottom:4px; }
+    .profile-card { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; }
+    .avatar { width:58px; height:58px; border-radius:20px; display:grid; place-items:center; color:white; font-weight:900; background:linear-gradient(135deg, #ffa3b3, #ff5b79); box-shadow:0 16px 28px rgba(255,36,66,0.18); }
+    .bar-row { display:grid; grid-template-columns:58px 1fr 40px; gap:10px; align-items:center; font-size:12px; color:var(--color-text-muted); }
+    .bar-track { height:10px; border-radius:999px; background:#f1ecee; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg, #ff8da0, #ff2442); }
+    .line-chart { position:relative; height:126px; border-radius:20px; background:linear-gradient(180deg, #fff8fa, #fffefe); padding:12px; overflow:hidden; border:1px solid rgba(255,36,66,0.06); margin-bottom:10px; }
+    .line-chart svg { width:100%; height:100%; }
+    .kpi { background:linear-gradient(180deg, #fffdfd, #faf8f9); border:1px solid rgba(31,20,24,0.05); border-radius:20px; padding:14px; }
+    .kpi strong { display:block; font-size:20px; margin-bottom:4px; letter-spacing:-0.04em; }
+    .kpi span { font-size:12px; color:var(--color-text-muted); }
+    .tabbar {
+      position:absolute; left:12px; right:12px; bottom:12px; z-index:20; display:grid; grid-template-columns:repeat(4,1fr); gap:6px;
+      padding:12px 12px calc(env(safe-area-inset-bottom) + 10px); background:rgba(255,255,255,0.88); backdrop-filter:blur(18px) saturate(1.1);
+      border:1px solid rgba(31,20,24,0.06); border-radius:28px; box-shadow:0 18px 40px rgba(31,20,24,0.13);
+    }
+    .tab-btn {
+      min-height:58px; border:none; border-radius:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+      background:transparent; color:var(--color-text-muted); font-size:11px; font-weight:800; position:relative;
+    }
+    .tab-btn.active { color:var(--color-primary); background:rgba(255,36,66,0.09); }
+    .tab-btn svg { width:21px; height:21px; }
+    .toast {
+      position:absolute; left:50%; bottom:100px; transform:translate(-50%, 20px); opacity:0; pointer-events:none; z-index:30;
+      padding:12px 16px; border-radius:16px; background:rgba(25,19,21,0.88); color:white; font-size:13px; font-weight:800; box-shadow:var(--shadow-md);
+      transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+    }
+    .toast.show { opacity:1; transform:translate(-50%, 0); }
+    .notes-sheet { position:absolute; inset:0; z-index:35; pointer-events:none; }
+    .notes-sheet.show { pointer-events:auto; }
+    .notes-sheet-backdrop { position:absolute; inset:0; background:rgba(23,20,21,0.26); opacity:0; transition:opacity 240ms var(--ease); }
+    .notes-sheet.show .notes-sheet-backdrop { opacity:1; }
+    .notes-panel { position:absolute; left:0; right:0; bottom:0; background:linear-gradient(180deg, #fffdfd, #f8f4f5); border-radius:26px 26px 0 0; padding:10px 18px calc(env(safe-area-inset-bottom) + 18px); box-shadow:0 -18px 40px rgba(31,20,24,0.14); transform:translateY(100%); transition:transform 300ms var(--ease); max-height:72%; overflow:hidden; }
+    .notes-sheet.show .notes-panel { transform:translateY(0); }
+    .notes-handle { width:42px; height:5px; border-radius:999px; background:rgba(31,20,24,0.14); margin:4px auto 12px; }
+    .notes-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .notes-head h4 { margin:0 0 4px; font-size:20px; letter-spacing:-0.04em; }
+    .notes-head p { margin:0; font-size:12px; color:var(--color-text-muted); }
+    .notes-close { width:38px; height:38px; border:none; border-radius:14px; background:rgba(31,20,24,0.06); color:var(--color-text); font-size:16px; }
+    .notes-list { display:grid; gap:10px; overflow:auto; max-height:calc(72vh - 110px); padding-right:2px; }
+    .note-item { border-radius:18px; padding:14px; background:white; border:1px solid rgba(31,20,24,0.05); box-shadow:var(--shadow-xs); }
+    .note-item strong { display:block; font-size:14px; margin-bottom:6px; letter-spacing:-0.02em; }
+    .note-item p { margin:0 0 10px; font-size:12px; line-height:1.6; color:var(--color-text-muted); }
+    .note-item span { display:inline-flex; padding:6px 10px; border-radius:999px; background:rgba(255,36,66,0.08); color:#d81637; font-size:11px; font-weight:900; }
+    @media (max-width: 420px) { body { padding:0; } .phone-shell { width:100%; min-height:100dvh; border-radius:0; } }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">RED</div>
+          <div>
+            <h1 id="pageTitle">愿景板</h1>
+            <p id="pageDesc">把收藏与灵感，慢慢拼成理想中的自己</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" aria-label="消息提醒">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5"></path><path d="M10 17a2 2 0 0 0 4 0"></path></svg>
+          </button>
+          <button class="icon-btn" aria-label="搜索与设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          </button>
+        </div>
+      </header>
+      <div class="feed-frame">
+        <section class="view active" data-view="vision">
+          <div class="hero-card">
+            <h2>把未来的你<br/>先看见</h2>
+            <p>像小红书一样用图文表达愿景，用更轻盈的方式拼出理想中的我和理想中的生活。</p>
+            <div class="stats-row">
+              <div class="stat-pill"><strong>Vision</strong><span>理想中的我</span></div>
+              <div class="stat-pill"><strong>Life</strong><span>理想中的生活</span></div>
+              <div class="stat-pill"><strong>Flow</strong><span>输入即生成</span></div>
+            </div>
+          </div>
+          <div class="vision-form">
+            <label for="visionInput">写下你想成为的人、生活状态，AI 会生成愿景图、文字卡片或图文卡片</label>
+            <textarea id="visionInput" placeholder="例如：我想成为事业稳定、身体轻盈、家庭幸福、生活有审美感的人；也可以补充“奶油拼贴风”“极简文字卡片”等风格需求。"></textarea>
+            <button class="primary-btn" id="generateVision">AI 生成愿景内容</button>
+          </div>
+          <div class="vision-output" id="visionOutput">
+            <div class="section-head" style="margin-top:0;"><h3>生成结果</h3><span id="visionModeLabel">默认输出：奶油拼贴风愿景图</span></div>
+            <div class="vision-format-switch">
+              <button class="format-btn active" data-format="board">愿景图</button>
+              <button class="format-btn" data-format="text">文字卡片</button>
+              <button class="format-btn" data-format="mixed">图文卡片</button>
+            </div>
+            <div class="vision-canvas vision-canvas-board active" data-canvas="board">
+              <div class="board-grid">
+                <div class="board-photo tone-sky"><span>理想工作机会正在靠近我</span></div>
+                <div class="board-photo tone-motion"><span>自由、轻盈、持续向前</span></div>
+                <div class="board-photo tone-books"><span>输入让人生慢慢变丰盛</span></div>
+                <div class="board-photo tone-drive"><span>做喜欢的事，也拥有丰盛回报</span></div>
+                <div class="board-note note-white" id="boardAffirm1">I am attracting my dream life to me.</div>
+                <div class="board-photo tone-home"><span>家是情绪恢复区</span></div>
+                <div class="board-photo tone-soft"><span>my family and i are happy and healthy</span></div>
+                <div class="board-note note-taupe" id="boardAffirm2">I get rich doing what I love.</div>
+                <div class="board-center">
+                  <strong id="boardYear">2026</strong>
+                  <p id="boardTheme">is my year</p>
+                </div>
+                <div class="board-note note-plain" id="boardAffirm3">I am successful</div>
+                <div class="board-photo tone-focus"><span>专注工作流与日常秩序</span></div>
+                <div class="board-photo tone-fitness"><span>Clear skin, shiny hair, fit body</span></div>
+                <div class="board-photo tone-food"><span>照顾自己，从每一餐开始</span></div>
+                <div class="board-photo tone-music"><span>保留热爱，也保留表达</span></div>
+                <div class="board-note note-white" id="boardAffirm4">healthy mind · soft life · strong self</div>
+              </div>
+            </div>
+            <div class="vision-canvas" data-canvas="text">
+              <div class="text-card-stack">
+                <div class="text-card text-card-main">
+                  <small>AI 文字卡片</small>
+                  <strong id="textCardTitle">稳定、丰盛、被喜欢的生活正在发生</strong>
+                  <p id="textCardBody">你想要的不只是结果，而是一种更有掌控感、更有审美感、也更能照顾自己和家人的状态。</p>
+                </div>
+                <div class="text-card text-card-sub">
+                  <span id="textTag1">dream job</span>
+                  <span id="textTag2">healthy body</span>
+                  <span id="textTag3">soft life</span>
+                  <span id="textTag4">family happiness</span>
+                </div>
+              </div>
+            </div>
+            <div class="vision-canvas" data-canvas="mixed">
+              <div class="mixed-card">
+                <div class="mixed-hero">
+                  <div class="mixed-badge">图文卡片</div>
+                  <strong id="mixedTitle">把理想中的自己，拼成可以反复看的画面</strong>
+                  <p id="mixedBody">AI 会结合你的目标和风格要求，生成适合保存、分享或继续迭代的愿景卡片。</p>
+                </div>
+                <div class="mixed-mini-grid">
+                  <div class="mixed-mini tone-sky"></div>
+                  <div class="mixed-mini tone-books"></div>
+                  <div class="mixed-mini tone-food"></div>
+                  <div class="mixed-mini tone-soft"></div>
+                </div>
+              </div>
+            </div>
+            <div class="vision-text" id="visionNarrative">默认会生成接近参考图的奶油色拼贴愿景图；如果你写明“极简、杂志感、韩系、ins 风”等风格，也可以切换成其他视觉输出。</div>
+          </div>
+          <div class="section-head"><h3>灵感笔记</h3><span>收纳与愿景板相关的灵感笔记</span></div>
+          <div class="masonry">
+            <article class="note-card"><div class="note-cover cover-a"><span>想做的不是更忙，而是更有掌控感</span></div><div class="note-body"><h4>愿景关键词</h4><p>稳定、清醒、温柔推进，适合放进愿景板文案区。</p></div></article>
+            <article class="note-card"><div class="note-cover cover-b"><span>把 dream job、健康身体、家庭幸福拼在一起</span></div><div class="note-body"><h4>拼贴方向</h4><p>参考奶油色生活方式拼贴，用图片 + 短句做愿景图。</p></div></article>
+            <article class="note-card"><div class="note-cover cover-c"><span>如果不想做图，也可以生成极简文字卡片</span></div><div class="note-body"><h4>卡片形式</h4><p>支持纯文字卡、图文卡、长图式愿景卡等不同输出。</p></div></article>
+            <article class="note-card"><div class="note-cover cover-d"><span>把收藏里的未来生活感，变成可看见的版面</span></div><div class="note-body"><h4>愿景笔记</h4><p>这里沉淀所有与愿景板相关的笔记灵感，方便再次生成。</p></div></article>
+          </div>
+        </section>
+        <section class="view" data-view="favorites">
+          <div class="hero-card">
+            <h2>收藏夹是你的人生素材库</h2>
+            <p>系统会自动按内容语义整理笔记，再把灵感分解成认知与行动，让收藏真正服务生活。</p>
+            <div class="stats-row">
+              <div class="stat-pill"><strong>5类</strong><span>主题文件夹</span></div>
+              <div class="stat-pill"><strong>42篇</strong><span>自动归档</span></div>
+              <div class="stat-pill"><strong>AI</strong><span>一键蒸馏</span></div>
+            </div>
+          </div>
+          <div class="mini-hint">已根据你的收藏内容完成自动归类与主题识别，点击卡片右下角即可翻页进入 AI 蒸馏页</div>
+          <div class="folder-list">
+            <article class="folder-card folder-card-interactive distill-trigger" data-folder="成长感悟"><div class="folder-top"><div class="folder-cover folder-growth">✦</div><div class="folder-info"><h4>成长感悟</h4><p>8篇 · 自我认知、复盘习惯、长期主义、情绪管理</p></div></div><div class="folder-tags"><span class="tag">思维升级</span><span class="tag">情绪整理</span><span class="tag">长期价值</span></div><button class="note-entry" data-folder-notes="成长感悟" aria-label="查看成长感悟收藏笔记"><div class="note-entry-top"><strong>查看收藏笔记</strong><span>8篇笔记</span></div><div class="note-entry-preview"><span>最近收藏：真正的成长，是建立自己的秩序感</span><i>进入</i></div></button><div class="folder-card-hint"><span>点击右下角翻页，查看 AI 蒸馏</span><button class="page-turn" aria-label="打开成长感悟蒸馏页"><span class="page-turn-fold"></span><span class="page-turn-arrow">↗</span></button></div></article>
+            <article class="folder-card folder-card-interactive distill-trigger" data-folder="运动跟练"><div class="folder-top"><div class="folder-cover folder-sport">⟡</div><div class="folder-info"><h4>运动跟练</h4><p>5篇 · 拉伸、居家训练、燃脂循环、核心激活</p></div></div><div class="folder-tags"><span class="tag">15分钟</span><span class="tag">低门槛</span><span class="tag">身体启动</span></div><button class="note-entry" data-folder-notes="运动跟练" aria-label="查看运动跟练收藏笔记"><div class="note-entry-top"><strong>查看收藏笔记</strong><span>5篇笔记</span></div><div class="note-entry-preview"><span>最近收藏：每天 15 分钟也能把身体唤醒</span><i>进入</i></div></button><div class="folder-card-hint"><span>点击右下角翻页，查看 AI 蒸馏</span><button class="page-turn" aria-label="打开运动跟练蒸馏页"><span class="page-turn-fold"></span><span class="page-turn-arrow">↗</span></button></div></article>
+            <article class="folder-card folder-card-interactive distill-trigger" data-folder="美食打卡"><div class="folder-top"><div class="folder-cover folder-food">◔</div><div class="folder-info"><h4>美食打卡</h4><p>6篇 · 探店清单、家庭复刻、周末犒赏、城市觅食</p></div></div><div class="folder-tags"><span class="tag">治愈时刻</span><span class="tag">周末计划</span><span class="tag">简单幸福</span></div><button class="note-entry" data-folder-notes="美食打卡" aria-label="查看美食打卡收藏笔记"><div class="note-entry-top"><strong>查看收藏笔记</strong><span>6篇笔记</span></div><div class="note-entry-preview"><span>最近收藏：认真吃饭，也是在认真过生活</span><i>进入</i></div></button><div class="folder-card-hint"><span>点击右下角翻页，查看 AI 蒸馏</span><button class="page-turn" aria-label="打开美食打卡蒸馏页"><span class="page-turn-fold"></span><span class="page-turn-arrow">↗</span></button></div></article>
+            <article class="folder-card folder-card-interactive distill-trigger" data-folder="好物种草"><div class="folder-top"><div class="folder-cover folder-goodies">♥</div><div class="folder-info"><h4>好物种草</h4><p>11篇 · 护肤彩妆、效率工具、居家用品与实用好物</p></div></div><div class="folder-tags"><span class="tag">购买决策</span><span class="tag">体验总结</span><span class="tag">清单收藏</span></div><button class="note-entry" data-folder-notes="好物种草" aria-label="查看好物种草收藏笔记"><div class="note-entry-top"><strong>查看收藏笔记</strong><span>11篇笔记</span></div><div class="note-entry-preview"><span>最近收藏：真正适合自己的东西会反复留下来</span><i>进入</i></div></button><div class="folder-card-hint"><span>点击右下角翻页，查看 AI 蒸馏</span><button class="page-turn" aria-label="打开好物种草蒸馏页"><span class="page-turn-fold"></span><span class="page-turn-arrow">↗</span></button></div></article>
+          </div>
+        </section>
+        <section class="view" data-view="distill">
+          <div class="hero-card"><h2 id="distillHeadline">AI 蒸馏</h2><p id="distillSubline">在这里查看收藏内容提炼出的核心思想与行动路径。</p><div class="stats-row"><div class="stat-pill"><strong id="focusFolder">全部</strong><span>当前主题</span></div><div class="stat-pill"><strong id="focusMode">行动</strong><span>蒸馏类型</span></div><div class="stat-pill"><strong>3档</strong><span>今日/周/月</span></div></div></div>
+          <div class="quote-card"><strong>核心内容提炼</strong><div class="quote-text" id="dailyQuote">“今天最值得做的，不是做得更多，而是把真正重要的一件事做完。”</div><div class="quote-meta" id="quoteMeta">来自 AI 对你最近收藏主题的整合建议</div></div>
+          <div class="timeline-card">
+            <div class="distill-head">
+              <div>
+                <h4>行动指导</h4>
+                <p class="small-text">今日、一周、一个月分阶段拆解，可编辑，也可手动新增自己的执行动作。</p>
+              </div>
+              
+            </div>
+            <div class="timeline-tabs"><button class="period-btn active" data-period="today">今日</button><button class="period-btn" data-period="week">一周</button><button class="period-btn" data-period="month">一个月</button></div><div class="action-list" id="actionList"></div></div>
+          <div class="viz-card"><h4>蒸馏方向</h4><div class="small-text">系统把你的收藏拆成“核心内容提炼”和“行动指导”两层，让灵感真正变成可执行规划。</div><div class="kpi-grid"><div class="kpi"><strong id="kpi1">72%</strong><span>行动可执行度</span></div><div class="kpi"><strong id="kpi2">5项</strong><span>当前规划条目</span></div></div></div>
+        </section>
+        <section class="view" data-view="mine">
+          <div class="profile-card"><div class="avatar">CF</div><div><h4>Charlotte 的灵感宇宙</h4><p>愿景、收藏、蒸馏和行动被放到同一条链路里，让喜欢的生活慢慢具体起来。</p></div></div>
+          <div class="hero-card"><h2>我的成长可视化</h2><p>把行动完成率、主题偏好和近 7 天趋势放在一起，看见你正在靠近的样子。</p><div class="stats-row"><div class="stat-pill"><strong>84%</strong><span>行动完成率</span></div><div class="stat-pill"><strong>17</strong><span>本周完成项</span></div><div class="stat-pill"><strong>+12%</strong><span>较上周提升</span></div></div></div>
+          <div class="viz-card"><h4>主题偏好分布</h4><div class="bar-group"><div class="bar-row"><span>成长</span><div class="bar-track"><div class="bar-fill" style="width:78%"></div></div><span>78</span></div><div class="bar-row"><span>求职</span><div class="bar-track"><div class="bar-fill" style="width:64%"></div></div><span>64</span></div><div class="bar-row"><span>美食</span><div class="bar-track"><div class="bar-fill" style="width:58%"></div></div><span>58</span></div><div class="bar-row"><span>运动</span><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><span>52</span></div><div class="bar-row"><span>好物</span><div class="bar-track"><div class="bar-fill" style="width:41%"></div></div><span>41</span></div></div></div>
+          <div class="viz-card"><h4>近 7 天行动趋势</h4><div class="line-chart"><svg viewBox="0 0 320 120" fill="none" aria-hidden="true"><path d="M0 95 C30 88, 40 72, 70 78 S120 100, 145 64 S205 44, 230 56 S280 74, 320 30" stroke="#ff2442" stroke-width="4" stroke-linecap="round"/><path d="M0 95 C30 88, 40 72, 70 78 S120 100, 145 64 S205 44, 230 56 S280 74, 320 30 L320 120 L0 120 Z" fill="rgba(255,36,66,0.12)"/></svg></div><div class="small-text">周二到周四的推进感最强，说明你在工作节奏中更容易同步完成个人计划。</div></div>
+          <div class="viz-card"><h4>本月状态仪表盘</h4><div class="kpi-grid"><div class="kpi"><strong>12天</strong><span>连续完成打卡</span></div><div class="kpi"><strong>9次</strong><span>主动复盘记录</span></div><div class="kpi"><strong>26条</strong><span>AI 行动已生成</span></div><div class="kpi"><strong>5类</strong><span>核心主题持续追踪</span></div></div></div>
+        </section>
+      </div>
+      <nav class="tabbar" aria-label="底部标签栏">
+        <button class="tab-btn active" data-tab="vision" aria-label="愿景板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.2 1 6-5.4-2.9-5.4 2.9 1-6L3.2 9.4l6.1-.9L12 3z"></path></svg><span>愿景板</span></button>
+        <button class="tab-btn" data-tab="favorites" aria-label="收藏夹"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.2 4A2.2 2.2 0 0 0 4 6.2v11.6A2.2 2.2 0 0 0 6.2 20h11.6a2.2 2.2 0 0 0 2.2-2.2V9.6a2.2 2.2 0 0 0-.644-1.556l-3.4-3.4A2.2 2.2 0 0 0 14.4 4H6.2Z"></path></svg><span>收藏夹</span></button>
+        <button class="tab-btn" data-tab="distill" aria-label="AI蒸馏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.2 0 5.8 2.5 5.8 5.6 0 2.4-1.2 3.7-2.5 5.1-.9 1-1.8 2.1-2.1 3.6H10.8c-.3-1.5-1.2-2.6-2.1-3.6C7.4 12.3 6.2 11 6.2 8.6 6.2 5.5 8.8 3 12 3Z"></path><path d="M9.5 20h5"></path><path d="M10.2 17.3h3.6"></path></svg><span>AI蒸馏</span></button>
+        <button class="tab-btn" data-tab="mine" aria-label="我的"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 1 0-16 0"></path><circle cx="12" cy="8" r="4"></circle></svg><span>我的</span></button>
+      </nav>
+      <div class="toast" id="toast">已跳转到 AI 蒸馏</div><div class="notes-sheet" id="notesSheet" aria-hidden="true"><div class="notes-sheet-backdrop" id="notesBackdrop"></div><div class="notes-panel"><div class="notes-handle"></div><div class="notes-head"><div><h4 id="notesTitle">收藏笔记</h4><p id="notesCount">共 0 篇</p></div><button class="notes-close" id="notesClose" aria-label="关闭收藏笔记">✕</button></div><div class="notes-list" id="notesList"></div></div></div>
+    </div>
+  </div>
+  <script>
+    const tabs = document.querySelectorAll('.tab-btn');
+    const views = document.querySelectorAll('.view');
+    const pageTitle = document.getElementById('pageTitle');
+    const pageDesc = document.getElementById('pageDesc');
+    const periodButtons = document.querySelectorAll('.period-btn');
+    const actionList = document.getElementById('actionList');
+    const toast = document.getElementById('toast');
+    const notesSheet = document.getElementById('notesSheet');
+    const notesBackdrop = document.getElementById('notesBackdrop');
+    const notesClose = document.getElementById('notesClose');
+    const notesTitle = document.getElementById('notesTitle');
+    const notesCount = document.getElementById('notesCount');
+    const notesList = document.getElementById('notesList');
+    const headerMap = {
+      vision: ['愿景板', '把收藏与灵感，慢慢拼成理想中的自己'],
+      favorites: ['收藏夹', '自动归类你喜欢的内容，再交给 AI 提炼'],
+      distill: ['AI蒸馏', '把收藏里的关键认知与行动拆解出来'],
+      mine: ['我的', '查看成长轨迹、偏好分布和行动完成趋势']
+    };
+    const formatButtons = document.querySelectorAll('.format-btn');
+    const canvases = document.querySelectorAll('[data-canvas]');
+    const visionModeLabel = document.getElementById('visionModeLabel');
+
+    const folderNotes = {
+      '成长感悟': [
+        ['真正的成长，是建立自己的秩序感', '从被情绪推着走，到慢慢知道自己想怎么过一天。', '成长感悟'],
+        ['允许自己慢一点，也是在前进', '当你不再急着证明自己，很多事情反而能稳定推进。', '情绪整理'],
+        ['长期主义不是忍耐，是持续选择', '把时间放在会慢慢复利的事情上。', '长期价值']
+      ],
+      '运动跟练': [
+        ['每天 15 分钟也能把身体唤醒', '低门槛开始，比偶尔拼命一次更重要。', '运动跟练'],
+        ['先拉伸，再发力', '身体打开之后，整个人的状态都会不一样。', '身体启动'],
+        ['居家运动也可以很有节奏', '找到适合自己的动作组合，比收藏更多内容更重要。', '低门槛']
+      ],
+      '美食打卡': [
+        ['认真吃饭，也是在认真过生活', '一顿像样的饭，常常能把人从疲惫里拉回来。', '治愈时刻'],
+        ['把想去的店留给周末', '为一顿饭留时间，本身就是生活感的一部分。', '周末计划'],
+        ['会反复想起的味道值得记录', '慢慢整理出自己的城市味觉地图。', '简单幸福']
+      ],
+      '好物种草': [
+        ['真正适合自己的东西会反复留下来', '比起冲动购买，更重要的是知道什么真的适合自己。', '购买决策'],
+        ['效率感和生活感可以一起被提升', '好物不是为了拥有，而是为了让日常更顺手。', '体验总结'],
+        ['留下真正会反复使用的东西', '把消费慢慢变成一种更了解自己的过程。', '清单收藏']
+      ]
+    };
+
+    const distillData = {
+      '成长感悟': { quote:'“先把自己放回生活中央，很多焦虑就会重新变得可以处理。”', summary:'你收藏的成长内容高频出现：觉察、复盘、长期主义。', coreSummary:'成长感悟主题的核心内容提炼是：先建立稳定的自我感，再建立稳定的行动秩序。你反复收藏的是自我觉察、情绪复盘和长期主义，这说明你想要的不是更忙，而是更稳。', core:{ today:[['今天最重要的核心思想','与其追求一步到位，不如每天确认自己是不是在靠近想成为的人。'],['认知提醒','不要用情绪评价自己，用事实记录自己。'],['复盘方向','今晚只写 1 条进步和 1 条待改进，保持轻量。']], week:[['本周核心命题','练习把外部评价和自我价值分开。'],['阅读与记录','挑 2 篇收藏重新看，提炼重复出现的观点。'],['思维训练','每次陷入内耗时，问自己：这件事我能控制哪一部分？']], month:[['月度核心思想','成长不是更努力地填满，而是更稳定地建立秩序。'],['结构化目标','形成自己的复盘模板：情绪、行动、结果、调整。'],['长期积累','每周固定 1 次安静输入，1 次公开表达。']] }, action:{ today:[['5分钟情绪整理','写下一个最近最影响你的问题，再拆成担心、可控、下一步。'],['完成一个最小动作','把今天最重要但最拖延的事推进 15 分钟。'],['睡前轻复盘','记录今天的一个小进步，避免只看不足。']], week:[['建立复盘节奏','连续 5 天用一句话记录当天状态与行动。'],['输出一次表达','把一条成长感悟整理成可分享的短文或卡片。'],['删掉一个内耗点','停掉一个低价值、重复消耗你的习惯。']], month:[['完成个人升级清单','沉淀 3 条对你真正有效的情绪修复方式。'],['建立稳定结构','固定每周一次复盘 + 每月一次目标校准。'],['做一次显性改变','换一个更支持你的环境、工具或日程安排。']] } },
+      '运动跟练': { quote:'“真正能坚持的运动，不靠热血，而靠低门槛的开始。”', summary:'你的运动收藏更偏向短时、居家、即时可执行。', coreSummary:'运动跟练主题的核心内容提炼是：持续运动靠的是低门槛、稳定重复和即时反馈，而不是一时冲劲。你的收藏明显偏好短时居家、可立即开始的动作体系。', core:{ today:[['核心思想','运动不是任务，是给身体重新开机。'],['执行原则','先开始，再决定做多久。'],['心态提示','完成比完美重要。']], week:[['本周理解','找到最不费力但能持续的节奏。'],['训练重点','优先拉伸、核心和姿态恢复。'],['习惯策略','把运动绑定到固定时间段。']], month:[['月度认知','体态、精神状态和自我感受会同步变好。'],['长期方法','构建属于自己的基础训练菜单。'],['稳定输出','一周三练比突击七练更有效。']] }, action:{ today:[['12分钟开练','2分钟热身 + 8分钟核心 + 2分钟拉伸。'],['降低门槛','先换衣服和铺垫子，动作自然就会开始。'],['运动后记录','拍一张打卡照或记一次心情变化。']], week:[['完成三次短练','在周二、周四、周末各安排一次 15 分钟。'],['固定跟练模板','收藏里选 2 套最适合你的动作循环。'],['加入奖励机制','练完才允许刷视频或点喜欢的饮品。']], month:[['建立个人运动库','沉淀 1 套晨间唤醒 + 1 套晚间放松动作。'],['观察变化','记录体力、睡眠和精神状态的改善。'],['输出经验','总结什么时间和形式最容易坚持。']] } },
+      '美食打卡': { quote:'“好好吃饭不是奖励，而是把自己放进生活里的方式。”', summary:'美食收藏体现了你对治愈感、仪式感和生活满足度的偏好。', coreSummary:'美食打卡主题的核心内容提炼是：你想通过食物恢复感受生活的能力，把吃饭从任务变成治愈感与仪式感的一部分。', core:{ today:[['核心思想','吃饭不仅是填饱，也是在恢复感受生活的能力。'],['选择标准','优先选最容易实现的一份开心。'],['记录方向','食物也是生活记忆的一部分。']], week:[['本周理解','理想生活往往从一顿像样的饭开始。'],['内容共性','探店、复刻、分享感受三者缺一不可。'],['心态提醒','允许自己为喜欢的味道留预算。']], month:[['长期思路','形成自己的城市味觉地图和家庭菜单。'],['个人风格','你会慢慢知道什么食物真正让你放松。'],['生活感积累','把吃饭变成稳定的幸福来源。']] }, action:{ today:[['锁定一顿好饭','从收藏中挑 1 家最近可去的店，直接定时间。'],['家庭复刻','选一道 3 步以内的菜，今晚动手尝试。'],['留下感受','吃完写一句点评，建立自己的美食档案。']], week:[['完成一次探店','选周末半天，和朋友或自己去打卡。'],['做一次饭','把收藏菜谱简化成适合你的一人份版本。'],['整理偏好','记录最喜欢的 3 种味道和 2 家会回访的店。']], month:[['生成美食地图','把想去、去过、还想再去分类整理。'],['建立菜单轮换','沉淀 4 道稳定会做的治愈菜。'],['创造仪式感','固定一个属于自己的周末小聚餐时刻。']] } },
+      '好物种草': { quote:'“种草真正的价值，不是买得多，而是买得更像自己。”', summary:'你收藏的好物内容更关注体验感、效率和真实使用反馈。', coreSummary:'好物种草主题的核心内容提炼是：你的收藏不只是想买更多，而是想找到真正提升生活体验、适合自己节奏的选择标准。', core:{ today:[['核心思想','买东西前先分辨需求、欲望和短暂冲动。'],['判断维度','功能、频率、替代性、幸福感。'],['选择原则','少而准，比囤积更高级。']], week:[['本周理解','真正适合你的东西会重复出现在生活里。'],['判断训练','把“别人推荐”变成“我是否真的需要”。'],['消费观念','先用旧物，再做增量升级。']], month:[['月度认知','消费记录能反向看出你的生活偏好。'],['长期方法','形成一套自己的购买决策模板。'],['个人风格','留下真正提高体验的那部分。']] }, action:{ today:[['做一次筛选','从收藏里挑 3 个最想买的，只保留 1 个。'],['补充判断','查一条真实差评，避免冲动下单。'],['延迟决策','把加入购物车的东西延后 24 小时再决定。']], week:[['整理愿望清单','按必需、改善体验、纯喜欢三类排序。'],['完成一项升级','只购买一个最能改善当下生活的小物。'],['记录使用体验','买后写一句真实反馈，帮助以后复盘。']], month:[['形成消费风格','总结你最常买和值得复购的品类。'],['优化预算','给提升幸福感的消费留出固定空间。'],['清理冗余','处理掉一个不再适合你的旧物。']] } }
+    };
+    let currentFolder = '成长感悟'; let currentMode = '行动'; let currentPeriod = 'today'; let toastTimer = null; let actionState = {}; 
+    function showToast(message) { toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 1300); }
+    function openNotes(folder) {
+      const notes = folderNotes[folder] || [];
+      notesTitle.textContent = folder + ' · 收藏笔记';
+      notesCount.textContent = '共 ' + notes.length + ' 篇';
+      notesList.innerHTML = notes.map(note => `<article class=\"note-item\"><strong>${note[0]}</strong><p>${note[1]}</p><span>${note[2]}</span></article>`).join('');
+      notesSheet.classList.add('show');
+      notesSheet.setAttribute('aria-hidden', 'false');
+    }
+    function closeNotes() {
+      notesSheet.classList.remove('show');
+      notesSheet.setAttribute('aria-hidden', 'true');
+    }
+    function switchTab(name) { tabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === name)); views.forEach(view => view.classList.toggle('active', view.dataset.view === name)); const [title, desc] = headerMap[name]; pageTitle.textContent = title; pageDesc.textContent = desc; }
+    function ensureActionState() {
+      const data = distillData[currentFolder];
+      const key = currentFolder + '-' + currentPeriod;
+      if (!actionState[key]) {
+        actionState[key] = data.action[currentPeriod].map((item, index) => ({ id: key + '-' + index, title: item[0], desc: item[1], done: false }));
+      }
+      return actionState[key];
+    }
+    function renderActionList() {
+      const items = ensureActionState();
+      actionList.innerHTML = items.map((item, index) => `<label class="check-item ${item.done ? 'done' : ''}" data-plan-key="${currentFolder}-${currentPeriod}" data-index="${index}"><input class="check-toggle" type="checkbox" ${item.done ? 'checked' : ''}><div class="check-content"><input class="check-title" value="${item.title}" aria-label="行动标题"><textarea class="check-desc" aria-label="行动说明">${item.desc}</textarea><div class="check-meta"><span class="check-badge">${currentPeriod === 'today' ? '今日行动' : currentPeriod === 'week' ? '一周行动' : '月度行动'}</span><span class="check-edit">可编辑</span></div></div></label>`).join('');
+      bindChecklistEvents();
+    }
+    function updatePlanPanel() {
+      const done = myPlans.filter(item => item.done).length;
+      const total = myPlans.length;
+      document.getElementById('progressDone').textContent = done;
+      document.getElementById('progressTotal').textContent = total;
+      document.getElementById('progressRate').textContent = total ? Math.round(done / total * 100) + '%' : '0%';
+      document.getElementById('focusTopic').textContent = total ? myPlans[myPlans.length - 1].folder : '待加入';
+      document.getElementById('planSummary').textContent = total ? '你已加入 ' + total + ' 条行动规划，可在这里持续更新完成进度。' : '把 AI 蒸馏后的行动加入这里，统一查看进度与完成状态。';
+      emptyPlan.style.display = total ? 'none' : 'block';
+      plannedList.querySelectorAll('.plan-rendered').forEach(node => node.remove());
+      myPlans.forEach((item, index) => {
+        const wrapper = document.createElement('label');
+        wrapper.className = 'check-item plan-rendered ' + (item.done ? 'done' : '');
+        wrapper.innerHTML = `<input class="check-toggle" type="checkbox" ${item.done ? 'checked' : ''} data-plan-index="${index}"><div class="check-content"><input class="check-title" value="${item.title}" aria-label="规划标题"><textarea class="check-desc" aria-label="规划说明">${item.desc}</textarea><div class="check-meta"><span class="check-badge">${item.folder} · ${item.periodLabel}</span><span class="check-edit">我的规划</span></div></div>`;
+        plannedList.appendChild(wrapper);
+      });
+      bindPlanEvents();
+    }
+    function bindChecklistEvents() {
+      actionList.querySelectorAll('.check-item').forEach(item => {
+        const key = item.dataset.planKey;
+        const index = Number(item.dataset.index);
+        const checkbox = item.querySelector('.check-toggle');
+        const title = item.querySelector('.check-title');
+        const desc = item.querySelector('.check-desc');
+        checkbox.addEventListener('change', () => {
+          actionState[key][index].done = checkbox.checked;
+          item.classList.toggle('done', checkbox.checked);
+        });
+        title.addEventListener('input', () => { actionState[key][index].title = title.value; });
+        desc.addEventListener('input', () => { actionState[key][index].desc = desc.value; });
+      });
+    }
+    function updateDistill() {
+      const data = distillData[currentFolder];
+      document.getElementById('focusFolder').textContent = currentFolder; document.getElementById('focusMode').textContent = '核心提炼 + 行动指导';
+      document.getElementById('dailyQuote').textContent = data.coreSummary; document.getElementById('quoteMeta').textContent = data.summary;
+      document.getElementById('distillHeadline').textContent = currentFolder + ' · AI蒸馏';
+      document.getElementById('distillSubline').textContent = '这里会同步展示主题下的核心内容提炼与可执行行动清单。';
+      document.getElementById('kpi1').textContent = '88%'; document.getElementById('kpi2').textContent = ensureActionState().length + '项';
+      renderActionList();
+    }
+    tabs.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('[data-folder-notes]').forEach(btn => btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openNotes(btn.dataset.folderNotes);
+    }));
+    notesBackdrop.addEventListener('click', closeNotes);
+    notesClose.addEventListener('click', closeNotes);
+    formatButtons.forEach(btn => btn.addEventListener('click', () => {
+      const format = btn.dataset.format;
+      formatButtons.forEach(item => item.classList.toggle('active', item === btn));
+      canvases.forEach(canvas => canvas.classList.toggle('active', canvas.dataset.canvas === format));
+      const labels = { board: '当前输出：奶油拼贴风愿景图', text: '当前输出：极简文字卡片', mixed: '当前输出：图文卡片' };
+      visionModeLabel.textContent = labels[format];
+    }));
+    document.querySelectorAll('.distill-trigger').forEach(btn => btn.addEventListener('click', (event) => { const hitTurn = event.target.closest('.page-turn') || event.currentTarget.classList.contains('folder-card-interactive'); if (!hitTurn) return; currentFolder = btn.dataset.folder; currentMode = '行动'; currentPeriod = 'today'; periodButtons.forEach(pb => pb.classList.toggle('active', pb.dataset.period === 'today')); updateDistill(); switchTab('distill'); showToast(currentFolder + ' · 已翻页进入 AI 蒸馏'); }));
+    periodButtons.forEach(btn => btn.addEventListener('click', () => { currentPeriod = btn.dataset.period; periodButtons.forEach(pb => pb.classList.toggle('active', pb === btn)); updateDistill(); }));
+    document.getElementById('generateVision').addEventListener('click', () => {
+      const input = document.getElementById('visionInput').value.trim();
+      const output = document.getElementById('visionOutput');
+      const content = input || '我想成为事业稳定、身体轻盈、家庭幸福、生活有审美感的人。';
+      const normalized = content.replace(/[；。]/g, '，');
+      const pieces = normalized.split(/[，,]/).map(item => item.trim()).filter(Boolean);
+      const keywords = content.replace(/[^一-龥a-zA-Z0-9\s]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 8);
+      const hasText = /文字卡|极简|纯文字/.test(content);
+      const hasMixed = /图文|卡片|杂志|note/.test(content);
+      const hasBoard = /拼贴|愿景图|vision|奶油|ins|韩系/.test(content) || (!hasText && !hasMixed);
+      const nextFormat = hasText ? 'text' : hasMixed && !hasBoard ? 'mixed' : 'board';
+      formatButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.format === nextFormat));
+      canvases.forEach(canvas => canvas.classList.toggle('active', canvas.dataset.canvas === nextFormat));
+      const labels = { board: '当前输出：AI 生成的拼贴愿景图', text: '当前输出：AI 生成的文字卡片', mixed: '当前输出：AI 生成的图文卡片' };
+      visionModeLabel.textContent = labels[nextFormat];
+
+      document.getElementById('boardAffirm1').textContent = pieces[0] ? 'I attract ' + pieces[0] : 'I am attracting my dream life to me.';
+      document.getElementById('boardAffirm2').textContent = pieces[1] ? 'I grow through ' + pieces[1] : 'I get rich doing what I love.';
+      document.getElementById('boardAffirm3').textContent = pieces[2] ? 'I become ' + pieces[2] : 'I am successful';
+      document.getElementById('boardAffirm4').textContent = pieces.slice(3, 6).join(' · ') || 'healthy mind · soft life · strong self';
+      document.getElementById('boardTheme').textContent = pieces[0] ? 'my vision is unfolding' : 'is my year';
+      document.getElementById('textCardTitle').textContent = pieces.slice(0, 3).join(' · ') || '稳定、丰盛、被喜欢的生活正在发生';
+      document.getElementById('textCardBody').textContent = 'AI 根据你的输入，将目标拆成更容易被看见的愿景表达：' + (pieces.join('、') || '事业、身体、家庭与生活感') + '。';
+      document.getElementById('textTag1').textContent = keywords[0] || 'dream job';
+      document.getElementById('textTag2').textContent = keywords[1] || 'healthy body';
+      document.getElementById('textTag3').textContent = keywords[2] || 'soft life';
+      document.getElementById('textTag4').textContent = keywords[3] || 'family happiness';
+      document.getElementById('mixedTitle').textContent = pieces.slice(0, 2).join('，') || '把理想中的自己，拼成可以反复看的画面';
+      document.getElementById('mixedBody').textContent = '无论你想要奶油拼贴、极简文字、杂志风图文卡，AI 都会根据“' + (content.slice(0, 22) + (content.length > 22 ? '…' : '')) + '”来生成对应风格。';
+      document.getElementById('visionNarrative').textContent = '这次生成会优先参考你提供的目标与风格要求。你可以继续补充“更奶油、更极简、更像杂志页、只保留文字”等指令，让输出更贴近你想要的愿景板形式。';
+      output.classList.add('show');
+      showToast('AI 愿景内容已生成');
+    });
+    updateDistill();
+  </script>
+</body>
+</html>
